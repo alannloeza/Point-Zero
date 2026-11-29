@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import 'main_screen.dart';
+import 'acceso_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,12 +32,9 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _animationController.forward();
-
-    // Aquí se llama a la función, resolviendo el error de "isn't referenced"
     _navigateToNextScreen();
   }
 
-  // Al estar dentro de la clase State, 'mounted' y 'context' son reconocidos
   Future<void> _navigateToNextScreen() async {
     await Future.delayed(const Duration(seconds: 3));
 
@@ -46,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const MainScreen()),
+      MaterialPageRoute(builder: (context) => const AccesoScreen()),
     );
   }
 
@@ -82,7 +78,6 @@ class _SplashScreenState extends State<SplashScreen>
                       Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          // Actualizado a withValues para quitar el warning de deprecación
                           color: Colors.white.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
@@ -131,7 +126,6 @@ class _SplashScreenState extends State<SplashScreen>
                     Text(
                       'v1.0.0',
                       style: TextStyle(
-                        // Actualizado a withValues
                         color: Colors.white.withValues(alpha: 0.4),
                         fontSize: 12,
                         letterSpacing: 1.0,

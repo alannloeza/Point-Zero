@@ -1,78 +1,25 @@
 import 'package:flutter/material.dart';
-
-import '../models/categoria.dart';
-import '../models/product_service.dart';
-import '../models/producto.dart';
-import '../widgets/categoria_filtro.dart';
-import '../widgets/pedido_bottom_sheet.dart';
-import '../widgets/producto_card.dart';
+import '../models/platillo.dart';
+import '../models/point_zero_state.dart';
+import 'carrito_screen.dart';
+import 'detalle_platillo_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.carrito});
-
-  final Map<int, int>? carrito;
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _busquedaController = TextEditingController();
-  final List<Producto> _productos = const ProductService().obtenerProductos();
-  Categoria _categoria = Categoria.todos;
+  static const Color verdeBosque = Color(0xFF145A3E);
+  static const Color verdeLima = Color(0xFFC3E86D);
+
+  final TextEditingController _busquedaController = TextEditingController();
+  String _categoriaSeleccionada = 'Todo';
   String _busqueda = '';
 
-  // Carrito de demostración: 2 enchiladas = $220, como en la referencia.
-  // Cambia a {} si quieres empezar con el carrito vacío.
-  late final Map<int, int> _carrito = widget.carrito ?? {1: 2};
-
-  List<Producto> get _productosVisibles => _productos.where((producto) {
-        final coincideCategoria = _categoria == Categoria.todos ||
-            producto.categoria == _categoria;
-        final texto = _busqueda.trim().toLowerCase();
-        final coincideTexto = producto.nombre.toLowerCase().contains(texto) ||
-            producto.descripcion.toLowerCase().contains(texto);
-        return coincideCategoria && coincideTexto;
-      }).toList();
-
-  int get _cantidad =>
-      _carrito.values.fold<int>(0, (total, cantidad) => total + cantidad);
-
-  int get _total => _productos.fold<int>(
-        0,
-        (total, producto) =>
-            total + producto.precio * (_carrito[producto.id] ?? 0),
-      );
-
-  void _cambiarCantidad(Producto producto, int diferencia) {
-    if (!producto.disponible && diferencia > 0) return;
-    setState(() {
-      final nuevaCantidad = (_carrito[producto.id] ?? 0) + diferencia;
-      if (nuevaCantidad <= 0) {
-        _carrito.remove(producto.id);
-      } else {
-        _carrito[producto.id] = nuevaCantidad;
-      }
-    });
-  }
-
-  void _abrirPedido() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, actualizarHoja) => PedidoBottomSheet(
-          productos: _productos,
-          cantidades: _carrito,
-          onCambiarCantidad: (producto, diferencia) {
-            _cambiarCantidad(producto, diferencia);
-            actualizarHoja(() {});
-          },
-        ),
-      ),
-    );
-  }
+  final List<String> _categorias = ['Todo', 'Desayunos', 'Comidas', 'Bebidas'];
 
   @override
   void dispose() {
@@ -82,246 +29,386 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibles = _productosVisibles;
+    return ListenableBuilder(
+      listenable: PointZeroState.instance,
+      builder: (context, _) {
+        final state = PointZeroState.instance;
+        final filtrados = state.platillos.where((p) {
+          final coincideCategoria = _categoriaSeleccionada == 'Todo' ||
+              p.categoria == _categoriaSeleccionada;
+          final texto = _busqueda.trim().toLowerCase();
+          final coincideTexto = texto.isEmpty ||
+              p.nombre.toLowerCase().contains(texto) ||
+              p.restaurante.toLowerCase().contains(texto);
+          return coincideCategoria && coincideTexto;
+        }).toList();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFE5E7E5),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(32),
+        return Scaffold(
+          backgroundColor: const Color(0xFFFAFAFA),
+          floatingActionButton: state.totalArticulosCarrito > 0
+              ? FloatingActionButton.extended(
+                  backgroundColor: verdeBosque,
+                  foregroundColor: Colors.white,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CarritoScreen()),
+                    );
+                  },
+                  icon: const Icon(Icons.shopping_bag_rounded),
+                  label: Text(
+                    'Ver pedido (${state.totalArticulosCarrito}) · \$${state.totalCarrito.toInt()}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                )
+              : null,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                state.totalArticulosCarrito > 0 ? 90 : 20,
+              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _construirEncabezado(),
-                  Expanded(
-                    child: Container(
-                      color: const Color(0xFFF5F6F3),
-                      child: Stack(
-                        children: [
-                          Column(
+                  // Barra superior con logo Point Zero
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: verdeBosque,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'P',
+                          style: TextStyle(
+                            color: verdeLima,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 20,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'Point Zero',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF151917),
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE3E7E4)),
+                        ),
+                        child: const Icon(
+                          Icons.restaurant_menu_rounded,
+                          size: 20,
+                          color: Color(0xFF4F5653),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  // Saludo dinámico con el nombre del usuario
+                  Text(
+                    'Hola, ${state.usuarioActual.primerNombre} 👋',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF6B726E),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '¿Qué se te antoja\nhoy?',
+                    style: TextStyle(
+                      fontSize: 27,
+                      height: 1.15,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF151917),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Buscador
+                  TextField(
+                    controller: _busquedaController,
+                    onChanged: (valor) => setState(() => _busqueda = valor),
+                    decoration: InputDecoration(
+                      hintText: 'Busca platillos o restaurantes',
+                      hintStyle: const TextStyle(
+                        color: Color(0xFF8C938F),
+                        fontSize: 14,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: Color(0xFF6B726E),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE3E7E4)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: verdeBosque),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Filtros por categoría
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _categorias.map((cat) {
+                        final activo = _categoriaSeleccionada == cat;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(cat),
+                            selected: activo,
+                            selectedColor: verdeBosque,
+                            backgroundColor: Colors.white,
+                            labelStyle: TextStyle(
+                              color: activo
+                                  ? Colors.white
+                                  : const Color(0xFF4F5653),
+                              fontWeight: FontWeight.w700,
+                            ),
+                            shape: StadiumBorder(
+                              side: BorderSide(
+                                color: activo
+                                    ? verdeBosque
+                                    : const Color(0xFFE3E7E4),
+                              ),
+                            ),
+                            onSelected: (_) {
+                              setState(() => _categoriaSeleccionada = cat);
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Banner promocional de temporada
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A6646),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(18, 16, 18, 11),
-                                child: Text(
-                                  '${visibles.length} PRODUCTOS',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    letterSpacing: 0.6,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF68736D),
-                                  ),
+                              const Text(
+                                'DE TEMPORADA · -15%',
+                                style: TextStyle(
+                                  color: verdeLima,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
-                              Expanded(
-                                child: visibles.isEmpty
-                                    ? const Center(
-                                        child: Text(
-                                          'No se encontraron productos.',
-                                          style: TextStyle(color: Color(0xFF647168)),
-                                        ),
-                                      )
-                                    : LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          final columnas =
-                                              constraints.maxWidth > 450 ? 3 : 2;
-                                          return GridView.builder(
-                                            padding: EdgeInsets.fromLTRB(
-                                              14, 0, 14, _cantidad > 0 ? 105 : 20,
-                                            ),
-                                            keyboardDismissBehavior:
-                                                ScrollViewKeyboardDismissBehavior.onDrag,
-                                            itemCount: visibles.length,
-                                            gridDelegate:
-                                                SliverGridDelegateWithFixedCrossAxisCount(
-                                              crossAxisCount: columnas,
-                                              crossAxisSpacing: 8,
-                                              mainAxisSpacing: 10,
-                                              mainAxisExtent: 144,
-                                            ),
-                                            itemBuilder: (context, index) {
-                                              final producto = visibles[index];
-                                              return ProductoCard(
-                                                producto: producto,
-                                                onAgregar: () =>
-                                                    _cambiarCantidad(producto, 1),
-                                              );
-                                            },
-                                          );
-                                        },
-                                      ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Fresco, rico\ny de aquí.',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
-                            ],
-                          ),
-                          if (_cantidad > 0)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 22,
-                              child: Center(
-                                child: Material(
-                                  color: const Color(0xFF255844),
-                                  elevation: 10,
-                                  shadowColor: const Color(0x55255844),
-                                  borderRadius: BorderRadius.circular(15),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(15),
-                                    onTap: _abrirPedido,
-                                    child: Container(
-                                      constraints:
-                                          const BoxConstraints(minWidth: 168),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 18,
-                                        vertical: 15,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 11,
-                                            backgroundColor:
-                                                const Color(0xFF4A816D),
-                                            child: Text(
-                                              '$_cantidad',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 9),
-                                          const Text(
-                                            'Ver\npedido',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              height: 1.13,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 21),
-                                          Text(
-                                            '\$$_total',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Conoce el menú local de hoy.',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              InkWell(
+                                onTap: () {
+                                  setState(
+                                      () => _categoriaSeleccionada = 'Todo');
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: verdeLima,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'Ver menú ->',
+                                    style: TextStyle(
+                                      color: Color(0xFF151917),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Icon(
+                            Icons.eco_rounded,
+                            color: verdeLima,
+                            size: 46,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  // Sección Más pedidos
+                  Row(
+                    children: [
+                      const Text(
+                        'Más pedidos',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF151917),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _categoriaSeleccionada = 'Todo');
+                        },
+                        child: const Text(
+                          'Ver todos',
+                          style: TextStyle(
+                            color: verdeBosque,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (filtrados.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(
+                        child: Text(
+                          'No se encontraron platillos con ese filtro.',
+                          style: TextStyle(color: Color(0xFF6B726E)),
+                        ),
+                      ),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: filtrados.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.80,
+                      ),
+                      itemBuilder: (context, index) {
+                        final Platillo platillo = filtrados[index];
+                        return InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    DetallePlatilloScreen(platillo: platillo),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border:
+                                  Border.all(color: const Color(0xFFE6EAE7)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: platillo.colorFondo,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Icon(
+                                      platillo.icono,
+                                      size: 48,
+                                      color: platillo.colorIcono,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  platillo.nombre,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                    color: Color(0xFF151917),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '\$${platillo.precio.toInt()}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                    color: verdeBosque,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _construirEncabezado() {
-    return Container(
-      width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECF2EE),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.table_restaurant_outlined,
-                        size: 14, color: Color(0xFF255844)),
-                    SizedBox(width: 6),
-                    Text('Mesa 03',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF255844),
-                        )),
-                  ],
-                ),
-              ),
-              IconButton.outlined(
-                onPressed: _abrirPedido,
-                icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                tooltip: 'Ver pedido',
-                style: IconButton.styleFrom(
-                  foregroundColor: const Color(0xFF5C6A60),
-                  side: const BorderSide(color: Color(0xFFDFE4DE)),
-                  backgroundColor: Colors.white,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Menú',
-            style: TextStyle(
-              color: Color(0xFF111811),
-              fontWeight: FontWeight.w800,
-              fontSize: 26,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text('Elige lo que quieras pedir',
-              style: TextStyle(fontSize: 11, color: Color(0xFF5E6B61))),
-          const SizedBox(height: 13),
-          SizedBox(
-            height: 38,
-            child: TextField(
-              controller: _busquedaController,
-              onChanged: (valor) => setState(() => _busqueda = valor),
-              cursorColor: Colors.white,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'Buscar platillo o bebida',
-                hintStyle:
-                    const TextStyle(color: Color(0xFF929B94), fontSize: 12),
-                prefixIcon: const Icon(Icons.search,
-                    color: Color(0xFF929B94), size: 19),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 33, minHeight: 38),
-                filled: true,
-                fillColor: const Color(0xFF171B18),
-                contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CategoriaFiltro(
-            seleccionada: _categoria,
-            onSeleccionar: (categoria) => setState(() => _categoria = categoria),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

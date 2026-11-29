@@ -1,76 +1,84 @@
 import 'package:flutter/material.dart';
-
-import '../models/product_service.dart';
-import '../widgets/pedido_bottom_sheet.dart';
+import 'favoritos_screen.dart';
 import 'home_screen.dart';
+import 'pedidos_screen.dart';
 import 'perfil_screen.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final int initialIndex;
+
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _indiceActual = 0;
-  final Map<int, int> _carrito = {1: 2};
+  late int _indiceActual;
 
-  void _verPedido() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, actualizarHoja) => PedidoBottomSheet(
-          productos: const ProductService().obtenerProductos(),
-          cantidades: _carrito,
-          onCambiarCantidad: (producto, diferencia) {
-            if (!producto.disponible && diferencia > 0) return;
-            setState(() {
-              final cantidad = (_carrito[producto.id] ?? 0) + diferencia;
-              if (cantidad <= 0) {
-                _carrito.remove(producto.id);
-              } else {
-                _carrito[producto.id] = cantidad;
-              }
-            });
-            actualizarHoja(() {});
-          },
+  static const Color verdeBosque = Color(0xFF145A3E);
+
+  final List<Widget> _pantallas = const [
+    HomeScreen(),
+    FavoritosScreen(),
+    PedidosScreen(),
+    PerfilScreen(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _indiceActual = widget.initialIndex;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _indiceActual,
+        children: _pantallas,
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Color(0xFFE6EAE7)),
+          ),
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _indiceActual,
+          onTap: (indice) => setState(() => _indiceActual = indice),
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.white,
+          selectedItemColor: verdeBosque,
+          unselectedItemColor: const Color(0xFF8C938F),
+          selectedFontSize: 12,
+          unselectedFontSize: 12,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+          elevation: 0,
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home_rounded),
+              label: 'Inicio',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.favorite_border_rounded),
+              activeIcon: Icon(Icons.favorite_rounded),
+              label: 'Favoritos',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.receipt_long_outlined),
+              activeIcon: Icon(Icons.receipt_long_rounded),
+              label: 'Pedidos',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Perfil',
+            ),
+          ],
         ),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: _indiceActual,
-      children: [
-        HomeScreen(carrito: _carrito),
-        PerfilScreen(
-          onVerPedido: _verPedido,
-          onVolverAlMenu: () => setState(() => _indiceActual = 0),
-        ),
-      ],
-    ),
-    bottomNavigationBar: BottomNavigationBar(
-      currentIndex: _indiceActual,
-      onTap: (indice) => setState(() => _indiceActual = indice),
-      backgroundColor: Colors.white,
-      selectedItemColor: const Color(0xFF255844),
-      unselectedItemColor: const Color(0xFF5E6B61),
-      elevation: 0,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.restaurant_menu),
-          label: 'Menú',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          label: 'Perfil',
-        ),
-      ],
-    ),
-  );
 }

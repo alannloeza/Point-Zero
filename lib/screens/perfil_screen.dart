@@ -1,50 +1,58 @@
 import 'package:flutter/material.dart';
-
+import '../models/point_zero_state.dart';
+import 'acceso_screen.dart';
+import 'ayuda_screen.dart';
 import 'direcciones_screen.dart';
 import 'editar_perfil_screen.dart';
-import 'favoritos_screen.dart';
+import 'main_screen.dart';
 import 'metodos_pago_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
-  const PerfilScreen({
-    super.key,
-    required this.onVerPedido,
-    required this.onVolverAlMenu,
-  });
-
-  final VoidCallback onVerPedido;
-  final VoidCallback onVolverAlMenu;
+  const PerfilScreen({super.key});
 
   @override
   State<PerfilScreen> createState() => _PerfilScreenState();
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  String _nombre = '';
-  String _correo = '';
+  static const Color verdeBosque = Color(0xFF145A3E);
+  static const Color verdeLima = Color(0xFFC3E86D);
+
   String _telefono = '';
   String _direccion = '';
   String _metodoPago = 'Efectivo';
-  final Set<int> _favoritos = {};
 
-  Future<void> _editar() async {
+  void _avisar(String mensaje) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(mensaje),
+          backgroundColor: verdeBosque,
+        ),
+      );
+  }
+
+  Future<void> _editarPerfil() async {
+    final usuario = PointZeroState.instance.usuarioActual;
     final datos =
         await Navigator.push<({String nombre, String correo, String telefono})>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => EditarPerfilScreen(
-              nombre: _nombre,
-              correo: _correo,
-              telefono: _telefono,
-            ),
-          ),
-        );
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditarPerfilScreen(
+          nombre: usuario.nombre,
+          correo: usuario.correo,
+          telefono: _telefono,
+        ),
+      ),
+    );
     if (!mounted || datos == null) return;
-    setState(() {
-      _nombre = datos.nombre;
-      _correo = datos.correo;
-      _telefono = datos.telefono;
-    });
+
+    PointZeroState.instance.iniciarSesion(
+      nombre: datos.nombre,
+      correo: datos.correo,
+    );
+    setState(() => _telefono = datos.telefono);
     _avisar('Tus datos se actualizaron.');
   }
 
@@ -56,6 +64,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
       ),
     );
     if (!mounted || direccion == null) return;
+
     setState(() => _direccion = direccion);
     _avisar(direccion.isEmpty ? 'Dirección eliminada.' : 'Dirección guardada.');
   }
@@ -63,261 +72,241 @@ class _PerfilScreenState extends State<PerfilScreen> {
   Future<void> _elegirPago() async {
     final metodo = await Navigator.push<String>(
       context,
-      MaterialPageRoute(builder: (_) => MetodosPagoScreen(metodo: _metodoPago)),
-    );
-    if (!mounted || metodo == null) return;
-    setState(() => _metodoPago = metodo);
-    _avisar('Preferencia de pago guardada.');
-  }
-
-  void _avisar(String mensaje) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(mensaje)));
-  }
-
-  void _abrirAyuda() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ayuda y soporte'),
-        content: const SingleChildScrollView(
-          child: Text(
-            '• Toca el engrane para editar tus datos.\n\n'
-            '• En Mis pedidos puedes revisar y ajustar tu pedido actual.\n\n'
-            '• En Mis favoritos puedes guardar los platillos que te gustan.\n\n'
-            'Si necesitas ayuda con el servicio, acércate al personal del restaurante.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Entendido'),
-          ),
-        ],
+      MaterialPageRoute(
+        builder: (_) => MetodosPagoScreen(metodo: _metodoPago),
       ),
     );
+    if (!mounted || metodo == null) return;
+
+    setState(() => _metodoPago = metodo);
+    _avisar('Preferencia de pago guardada: $_metodoPago.');
   }
 
   @override
   Widget build(BuildContext context) {
-    final iniciales = _nombre
-        .split(' ')
-        .where((parte) => parte.isNotEmpty)
-        .take(2)
-        .map((parte) => parte.characters.first)
-        .join()
-        .toUpperCase();
+    return ListenableBuilder(
+      listenable: PointZeroState.instance,
+      builder: (context, _) {
+        final usuario = PointZeroState.instance.usuarioActual;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFE5E7E5),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: ColoredBox(
-              color: const Color(0xFFF5F6F3),
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 44),
-                    color: const Color(0xFF0B5D46),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'POINT ZERO',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            letterSpacing: 1.3,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              radius: 34,
-                              backgroundColor: const Color(0xFFDCEBB4),
-                              foregroundColor: const Color(0xFF164B32),
-                              child: iniciales.isEmpty
-                                  ? const Icon(
-                                      Icons.person_outline_rounded,
-                                      size: 34,
-                                    )
-                                  : Text(
-                                      iniciales,
-                                      style: const TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
+        return Scaffold(
+          backgroundColor: const Color(0xFFFAFAFA),
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                // Cabecera verde bosque con avatar de iniciales y engrane
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 54, 22, 36),
+                  color: verdeBosque,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: verdeLima,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.4),
+                                width: 3,
+                              ),
                             ),
-                            const Spacer(),
-                            IconButton.outlined(
-                              onPressed: _editar,
-                              tooltip: 'Editar datos',
-                              icon: const Icon(
+                            alignment: Alignment.center,
+                            child: Text(
+                              usuario.iniciales,
+                              style: const TextStyle(
+                                color: verdeBosque,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          InkWell(
+                            onTap: _editarPerfil,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
                                 Icons.settings_outlined,
-                                size: 23,
-                              ),
-                              style: IconButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: const Color(0xFF236D58),
-                                side: const BorderSide(
-                                  color: Color(0xFF478574),
-                                ),
-                                minimumSize: const Size(48, 48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                                color: Colors.white,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          _nombre.isEmpty ? 'Tu perfil' : _nombre,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        usuario.nombre,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _correo.isEmpty ? 'Mi cuenta' : _correo,
-                          style: const TextStyle(
-                            color: Color(0xFFE1F2E9),
-                            fontSize: 14,
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        usuario.miembroDesde,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Tarjeta flotante con las 6 opciones
+                Transform.translate(
+                  offset: const Offset(0, -18),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFE6EAE7)),
+                    ),
+                    child: Column(
+                      children: [
+                        _OpcionPerfil(
+                          icono: Icons.receipt_long_outlined,
+                          titulo: 'Mis pedidos',
+                          onTap: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const MainScreen(initialIndex: 2),
+                              ),
+                            );
+                          },
+                        ),
+                        _OpcionPerfil(
+                          icono: Icons.favorite_border_rounded,
+                          titulo: 'Mis favoritos',
+                          onTap: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const MainScreen(initialIndex: 1),
+                              ),
+                            );
+                          },
+                        ),
+                        _OpcionPerfil(
+                          icono: Icons.my_location_rounded,
+                          titulo: 'Direcciones guardadas',
+                          onTap: _editarDireccion,
+                        ),
+                        _OpcionPerfil(
+                          icono: Icons.credit_card_outlined,
+                          titulo: 'Métodos de pago',
+                          onTap: _elegirPago,
+                        ),
+                        _OpcionPerfil(
+                          icono: Icons.help_outline_rounded,
+                          titulo: 'Ayuda y soporte',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AyudaScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _OpcionPerfil(
+                          icono: Icons.logout_rounded,
+                          titulo: 'Cerrar sesión',
+                          mostrarDivisor: false,
+                          onTap: () {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AccesoScreen(),
+                              ),
+                              (route) => false,
+                            );
+                          },
                         ),
                       ],
                     ),
                   ),
-                  Transform.translate(
-                    offset: const Offset(0, -26),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(
-                            color: Color(0xFFE5E9E3),
-                            width: 0.75,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            _opcion(
-                              Icons.receipt_long_outlined,
-                              'Mis pedidos',
-                              widget.onVerPedido,
-                            ),
-                            _opcion(
-                              Icons.favorite_border_rounded,
-                              'Mis favoritos',
-                              () => Navigator.push<void>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      FavoritosScreen(favoritos: _favoritos),
-                                ),
-                              ),
-                            ),
-                            _opcion(
-                              Icons.location_on_outlined,
-                              'Direcciones guardadas',
-                              _editarDireccion,
-                            ),
-                            _opcion(
-                              Icons.credit_card_outlined,
-                              'Métodos de pago',
-                              _elegirPago,
-                            ),
-                            _opcion(
-                              Icons.help_outline_rounded,
-                              'Ayuda y soporte',
-                              _abrirAyuda,
-                            ),
-                            _opcion(
-                              Icons.logout_rounded,
-                              'Salir al menú',
-                              widget.onVolverAlMenu,
-                              ultima: true,
-                            ),
-                          ],
-                        ),
-                      ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  child: Text(
+                    'Tus datos se usan solo para gestionar tu cuenta y tus pedidos.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF8C938F),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 0, 24, 24),
-                    child: Text(
-                      'Tus datos se conservan mientras usas la aplicación.',
-                      style: TextStyle(
-                        color: Color(0xFF647168),
-                        fontSize: 12,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
+}
 
-  Widget _opcion(
-    IconData icono,
-    String titulo,
-    VoidCallback onTap, {
-    bool ultima = false,
-  }) => Column(
-    children: [
-      ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-        minTileHeight: 72,
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5EF),
-            borderRadius: BorderRadius.circular(10),
+class _OpcionPerfil extends StatelessWidget {
+  final IconData icono;
+  final String titulo;
+  final VoidCallback onTap;
+  final bool mostrarDivisor;
+
+  const _OpcionPerfil({
+    required this.icono,
+    required this.titulo,
+    required this.onTap,
+    this.mostrarDivisor = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ListTile(
+          onTap: onTap,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icono, color: const Color(0xFF145A3E), size: 20),
           ),
-          child: Icon(icono, color: const Color(0xFF4E6A50), size: 21),
-        ),
-        title: Text(
-          titulo,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF23352B),
+          title: Text(
+            titulo,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: Color(0xFF151917),
+            ),
+          ),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            color: Color(0xFF8C938F),
           ),
         ),
-        trailing: const Icon(
-          Icons.chevron_right_rounded,
-          size: 19,
-          color: Color(0xFF9AA69A),
-        ),
-        onTap: onTap,
-      ),
-      if (!ultima)
-        const Divider(
-          height: 1,
-          indent: 18,
-          endIndent: 18,
-          color: Color(0xFFF0F1EC),
-        ),
-    ],
-  );
+        if (mostrarDivisor)
+          const Divider(height: 1, indent: 68, color: Color(0xFFE6EAE7)),
+      ],
+    );
+  }
 }
