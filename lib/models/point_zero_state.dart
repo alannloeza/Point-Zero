@@ -452,14 +452,41 @@ class PointZeroState extends ChangeNotifier {
   }) {
     final precioFinal =
         precioUnitarioFinal > 0 ? precioUnitarioFinal : platillo.precio;
-    carrito.add(
-      ItemPedido(
-        platillo: platillo,
-        cantidad: cantidad,
-        extrasSeleccionados: extras,
-        precioUnitarioFinal: precioFinal,
-      ),
-    );
+
+    final extrasOrdenados = List<String>.from(extras)..sort();
+    final indexExistente = carrito.indexWhere((item) {
+      if (item.platillo.id != platillo.id) return false;
+      final itemExtras = List<String>.from(item.extrasSeleccionados)..sort();
+      if (itemExtras.length != extrasOrdenados.length) return false;
+      for (int i = 0; i < itemExtras.length; i++) {
+        if (itemExtras[i] != extrasOrdenados[i]) return false;
+      }
+      return true;
+    });
+
+    if (indexExistente != -1) {
+      carrito[indexExistente].cantidad += cantidad;
+    } else {
+      carrito.add(
+        ItemPedido(
+          platillo: platillo,
+          cantidad: cantidad,
+          extrasSeleccionados: extras,
+          precioUnitarioFinal: precioFinal,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void cambiarCantidadCarrito(int index, int delta) {
+    if (index < 0 || index >= carrito.length) return;
+    final nuevaCantidad = carrito[index].cantidad + delta;
+    if (nuevaCantidad <= 0) {
+      carrito.removeAt(index);
+    } else {
+      carrito[index].cantidad = nuevaCantidad;
+    }
     notifyListeners();
   }
 

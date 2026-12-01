@@ -1,48 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../models/platillo.dart';
 import '../models/point_zero_state.dart';
 
-class CarritoScreen extends StatefulWidget {
+class CarritoScreen extends StatelessWidget {
   const CarritoScreen({super.key});
 
-  @override
-  State<CarritoScreen> createState() => _CarritoScreenState();
-}
-
-class _CarritoScreenState extends State<CarritoScreen> {
   static const Color verdeBosque = Color(0xFF145A3E);
-  bool _enviando = false;
-
-  Widget _miniaturaPlatillo(Platillo platillo) {
-    final img = platillo.imagen?.trim();
-    if (img != null && img.isNotEmpty) {
-      if (img.startsWith('http://') || img.startsWith('https://')) {
-        return Image.network(
-          img,
-          width: 50,
-          height: 50,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              Icon(platillo.icono, color: platillo.colorIcono),
-        );
-      }
-      try {
-        final base64Puro = img.contains(',') ? img.split(',').last : img;
-        return Image.memory(
-          base64Decode(base64Puro),
-          width: 50,
-          height: 50,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              Icon(platillo.icono, color: platillo.colorIcono),
-        );
-      } catch (_) {
-        return Icon(platillo.icono, color: platillo.colorIcono);
-      }
-    }
-    return Icon(platillo.icono, color: platillo.colorIcono);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +37,7 @@ class _CarritoScreenState extends State<CarritoScreen> {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(20),
                         itemCount: state.carrito.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final item = state.carrito[index];
                           return Container(
@@ -88,13 +50,16 @@ class _CarritoScreenState extends State<CarritoScreen> {
                             ),
                             child: Row(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Container(
-                                    width: 50,
-                                    height: 50,
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
                                     color: item.platillo.colorFondo,
-                                    child: _miniaturaPlatillo(item.platillo),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    item.platillo.icono,
+                                    color: item.platillo.colorIcono,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -104,37 +69,92 @@ class _CarritoScreenState extends State<CarritoScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '${item.platillo.nombre} x${item.cantidad}',
+                                        item.platillo.nombre,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 15,
+                                          color: Color(0xFF151917),
                                         ),
                                       ),
                                       if (item.extrasSeleccionados.isNotEmpty)
-                                        Text(
-                                          item.extrasSeleccionados.join(', '),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF6B726E),
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 2),
+                                          child: Text(
+                                            item.extrasSeleccionados.join(', '),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF6B726E),
+                                            ),
                                           ),
                                         ),
+                                      const SizedBox(height: 4),
                                       Text(
                                         '\$${item.subtotal.toStringAsFixed(2)}',
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w800,
                                           color: verdeBosque,
+                                          fontSize: 14,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                IconButton(
-                                  onPressed: _enviando
-                                      ? null
-                                      : () => state.eliminarItemCarrito(index),
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: Colors.redAccent,
+                                // Controles - [cantidad] +
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F7F6),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFE3E7E4),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      InkWell(
+                                        onTap: () => state
+                                            .cambiarCantidadCarrito(index, -1),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Icon(
+                                            item.cantidad == 1
+                                                ? Icons.delete_outline_rounded
+                                                : Icons.remove_rounded,
+                                            size: 18,
+                                            color: item.cantidad == 1
+                                                ? Colors.redAccent
+                                                : const Color(0xFF151917),
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                        ),
+                                        child: Text(
+                                          '${item.cantidad}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                      InkWell(
+                                        onTap: () => state
+                                            .cambiarCantidadCarrito(index, 1),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(8),
+                                          child: Icon(
+                                            Icons.add_rounded,
+                                            size: 18,
+                                            color: verdeBosque,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -187,52 +207,25 @@ class _CarritoScreenState extends State<CarritoScreen> {
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
-                                onPressed: _enviando
-                                    ? null
-                                    : () async {
-                                        setState(() => _enviando = true);
-                                        final error =
-                                            await state.confirmarPedido();
-                                        if (!context.mounted) return;
-                                        setState(() => _enviando = false);
-
-                                        if (error == null) {
-                                          Navigator.pop(context);
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                '¡Pedido enviado a MySQL! Ya aparece en la web y en Mis pedidos.',
-                                              ),
-                                              backgroundColor: verdeBosque,
-                                            ),
-                                          );
-                                        } else {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: Text(error),
-                                              backgroundColor: Colors.redAccent,
-                                            ),
-                                          );
-                                        }
-                                      },
-                                child: _enviando
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2.5,
-                                        ),
-                                      )
-                                    : const Text(
-                                        'Confirmar pedido',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                onPressed: () {
+                                  state.confirmarPedido();
+                                  Navigator.pop(context);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        '¡Pedido confirmado! Puedes seguirlo en Mis pedidos.',
                                       ),
+                                      backgroundColor: verdeBosque,
+                                    ),
+                                  );
+                                },
+                                child: const Text(
+                                  'Confirmar pedido',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
