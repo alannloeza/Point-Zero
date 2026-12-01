@@ -213,9 +213,7 @@ class PointZeroState extends ChangeNotifier {
               restaurante: 'Point Zero',
               items: itemsPedido,
               fechaTexto: '${c['fecha'] ?? ''} · ${c['hora'] ?? ''}'.trim(),
-              tiempoEstimado: estado == EstadoPedido.entregado
-                  ? 'Entregado'
-                  : 'Listo aprox. en 15 min',
+              tiempoEstimado: _textoTiempoPorEstado(estado),
               estado: estado,
               calificacion: calificacionesPrevias[idStr] ?? 0,
             ),
@@ -229,6 +227,19 @@ class PointZeroState extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error cargando historial de pedidos: $e');
+    }
+  }
+
+  String _textoTiempoPorEstado(EstadoPedido estado) {
+    switch (estado) {
+      case EstadoPedido.confirmado:
+        return 'Enviado a cocina';
+      case EstadoPedido.preparando:
+        return 'En preparación en cocina';
+      case EstadoPedido.enCamino:
+        return '¡Tu pedido está listo!';
+      case EstadoPedido.entregado:
+        return 'Entregado';
     }
   }
 
@@ -530,37 +541,6 @@ class PointZeroState extends ChangeNotifier {
       }
     } catch (e) {
       return 'Error de conexión con el servidor: $e';
-    }
-  }
-
-  Future<void> avanzarEstadoPedido(String id) async {
-    final index = pedidos.indexWhere((p) => p.id == id);
-    if (index == -1) return;
-    final actual = pedidos[index].estado;
-
-    String? nuevoEstadoSql;
-    if (actual == EstadoPedido.confirmado) {
-      pedidos[index].estado = EstadoPedido.preparando;
-      nuevoEstadoSql = 'en_cocina';
-    } else if (actual == EstadoPedido.preparando) {
-      pedidos[index].estado = EstadoPedido.enCamino;
-      nuevoEstadoSql = 'lista';
-    } else if (actual == EstadoPedido.enCamino) {
-      pedidos[index].estado = EstadoPedido.entregado;
-      nuevoEstadoSql = 'entregada';
-    }
-    notifyListeners();
-
-    if (nuevoEstadoSql != null) {
-      try {
-        await http.patch(
-          Uri.parse('$baseUrl/comandas/$id/estado'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'estado': nuevoEstadoSql}),
-        );
-      } catch (e) {
-        debugPrint('Error actualizando estado en servidor: $e');
-      }
     }
   }
 

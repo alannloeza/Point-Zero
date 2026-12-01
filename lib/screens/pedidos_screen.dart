@@ -1,39 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/pedido.dart';
-import '../models/platillo.dart';
 import '../models/point_zero_state.dart';
 import 'carrito_screen.dart';
-
-Widget _miniaturaPedido(Platillo platillo) {
-  final img = platillo.imagen?.trim();
-  if (img != null && img.isNotEmpty) {
-    if (img.startsWith('http://') || img.startsWith('https://')) {
-      return Image.network(
-        img,
-        width: 56,
-        height: 56,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            Icon(platillo.icono, color: platillo.colorIcono, size: 30),
-      );
-    }
-    try {
-      final base64Puro = img.contains(',') ? img.split(',').last : img;
-      return Image.memory(
-        base64Decode(base64Puro),
-        width: 56,
-        height: 56,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            Icon(platillo.icono, color: platillo.colorIcono, size: 30),
-      );
-    } catch (_) {
-      return Icon(platillo.icono, color: platillo.colorIcono, size: 30);
-    }
-  }
-  return Icon(platillo.icono, color: platillo.colorIcono, size: 30);
-}
 
 class PedidosScreen extends StatefulWidget {
   const PedidosScreen({super.key});
@@ -46,10 +14,109 @@ class _PedidosScreenState extends State<PedidosScreen> {
   static const Color verdeBosque = Color(0xFF145A3E);
   bool _verSoloAnteriores = false;
 
-  @override
-  void initState() {
-    super.initState();
-    PointZeroState.instance.cargarPedidosClienteDesdeApi();
+  void _mostrarDetallePedido(BuildContext context, Pedido pedido) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Detalle ${pedido.folio}',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF151917),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAECD2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    pedido.etiquetaEstado,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFC87D20),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              pedido.tiempoEstimado,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B726E)),
+            ),
+            const Divider(height: 24),
+            ...pedido.items.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Text(
+                      '${item.cantidad}x',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: verdeBosque,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        item.platillo.nombre,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF151917),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '\$${item.subtotal.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF151917),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 24),
+            Row(
+              children: [
+                const Text(
+                  'Total',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const Spacer(),
+                Text(
+                  '\$${pedido.total.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: verdeBosque,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _mostrarCalificacion(BuildContext context, Pedido pedido) {
@@ -92,40 +159,183 @@ class _PedidosScreenState extends State<PedidosScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFFAFAFA),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            'TU HISTORIAL',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.1,
-                              color: Color(0xFF8C938F),
+            child: RefreshIndicator(
+              color: verdeBosque,
+              onRefresh: () => state.cargarPedidosClienteDesdeApi(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'TU HISTORIAL',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.1,
+                                color: Color(0xFF8C938F),
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Mis pedidos',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF151917),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        if (state.totalArticulosCarrito > 0)
+                          IconButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const CarritoScreen(),
+                                ),
+                              );
+                            },
+                            icon: Badge(
+                              label: Text('${state.totalArticulosCarrito}'),
+                              child: const Icon(Icons.shopping_bag_outlined),
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Mis pedidos',
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        ChoiceChip(
+                          label: Text('En curso ${enCurso.length}'),
+                          selected: !_verSoloAnteriores,
+                          selectedColor: verdeBosque,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            color: !_verSoloAnteriores
+                                ? Colors.white
+                                : const Color(0xFF4F5653),
+                            fontWeight: FontWeight.w700,
+                          ),
+                          shape: StadiumBorder(
+                            side: BorderSide(
+                              color: !_verSoloAnteriores
+                                  ? verdeBosque
+                                  : const Color(0xFFE3E7E4),
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _verSoloAnteriores = false);
+                          },
+                        ),
+                        const SizedBox(width: 10),
+                        ChoiceChip(
+                          label: const Text('Anteriores'),
+                          selected: _verSoloAnteriores,
+                          selectedColor: verdeBosque,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            color: _verSoloAnteriores
+                                ? Colors.white
+                                : const Color(0xFF4F5653),
+                            fontWeight: FontWeight.w700,
+                          ),
+                          shape: StadiumBorder(
+                            side: BorderSide(
+                              color: _verSoloAnteriores
+                                  ? verdeBosque
+                                  : const Color(0xFFE3E7E4),
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _verSoloAnteriores = true);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    if (!_verSoloAnteriores) ...[
+                      if (enCurso.isEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFE6EAE7)),
+                          ),
+                          child: const Text(
+                            'No tienes pedidos en curso en este momento.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF6B726E)),
+                          ),
+                        )
+                      else
+                        ...enCurso.map(
+                          (pedido) => _TarjetaPedidoEnCurso(
+                            pedido: pedido,
+                            onVerDetalle: () =>
+                                _mostrarDetallePedido(context, pedido),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Text(
+                            'Pedido anterior',
                             style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
                               color: Color(0xFF151917),
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _verSoloAnteriores = true);
+                            },
+                            child: const Text(
+                              'Ver historial',
+                              style: TextStyle(
+                                color: verdeBosque,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const Spacer(),
-                      if (state.totalArticulosCarrito > 0)
-                        IconButton(
-                          onPressed: () {
+                    ],
+                    if (anteriores.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(
+                            'Aún no tienes pedidos anteriores.',
+                            style: TextStyle(color: Color(0xFF6B726E)),
+                          ),
+                        ),
+                      )
+                    else
+                      ...anteriores.map(
+                        (pedido) => _TarjetaPedidoAnterior(
+                          pedido: pedido,
+                          onPedirDeNuevo: () {
+                            for (final item in pedido.items) {
+                              state.agregarAlCarrito(
+                                item.platillo,
+                                cantidad: item.cantidad,
+                                precioUnitarioFinal: item.precioUnitarioFinal,
+                              );
+                            }
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -133,147 +343,12 @@ class _PedidosScreenState extends State<PedidosScreen> {
                               ),
                             );
                           },
-                          icon: Badge(
-                            label: Text('${state.totalArticulosCarrito}'),
-                            child: const Icon(Icons.shopping_bag_outlined),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      ChoiceChip(
-                        label: Text('En curso ${enCurso.length}'),
-                        selected: !_verSoloAnteriores,
-                        selectedColor: verdeBosque,
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          color: !_verSoloAnteriores
-                              ? Colors.white
-                              : const Color(0xFF4F5653),
-                          fontWeight: FontWeight.w700,
-                        ),
-                        shape: StadiumBorder(
-                          side: BorderSide(
-                            color: !_verSoloAnteriores
-                                ? verdeBosque
-                                : const Color(0xFFE3E7E4),
-                          ),
-                        ),
-                        onSelected: (_) {
-                          setState(() => _verSoloAnteriores = false);
-                        },
-                      ),
-                      const SizedBox(width: 10),
-                      ChoiceChip(
-                        label: Text('Anteriores (${anteriores.length})'),
-                        selected: _verSoloAnteriores,
-                        selectedColor: verdeBosque,
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          color: _verSoloAnteriores
-                              ? Colors.white
-                              : const Color(0xFF4F5653),
-                          fontWeight: FontWeight.w700,
-                        ),
-                        shape: StadiumBorder(
-                          side: BorderSide(
-                            color: _verSoloAnteriores
-                                ? verdeBosque
-                                : const Color(0xFFE3E7E4),
-                          ),
-                        ),
-                        onSelected: (_) {
-                          setState(() => _verSoloAnteriores = true);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  if (state.pedidos.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(
-                        child: Text(
-                          'Todavía no tienes pedidos registrados con tu cuenta.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF6B726E),
-                            fontSize: 15,
-                          ),
+                          onCalificar: () =>
+                              _mostrarCalificacion(context, pedido),
                         ),
                       ),
-                    )
-                  else ...[
-                    if (!_verSoloAnteriores) ...[
-                      if (enCurso.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 16),
-                          child: Text(
-                            'No tienes pedidos en curso ahora mismo.',
-                            style: TextStyle(color: Color(0xFF6B726E)),
-                          ),
-                        )
-                      else
-                        ...enCurso.map((pedido) => _TarjetaPedidoEnCurso(
-                              pedido: pedido,
-                              onAvanzar: () =>
-                                  state.avanzarEstadoPedido(pedido.id),
-                            )),
-                      if (anteriores.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            const Text(
-                              'Pedido anterior',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF151917),
-                              ),
-                            ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: () {
-                                setState(() => _verSoloAnteriores = true);
-                              },
-                              child: const Text(
-                                'Ver historial',
-                                style: TextStyle(
-                                  color: verdeBosque,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                    ...anteriores.map(
-                      (pedido) => _TarjetaPedidoAnterior(
-                        pedido: pedido,
-                        onPedirDeNuevo: () {
-                          for (final item in pedido.items) {
-                            state.agregarAlCarrito(
-                              item.platillo,
-                              cantidad: item.cantidad,
-                              precioUnitarioFinal: item.precioUnitarioFinal,
-                            );
-                          }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const CarritoScreen(),
-                            ),
-                          );
-                        },
-                        onCalificar: () =>
-                            _mostrarCalificacion(context, pedido),
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -285,11 +360,11 @@ class _PedidosScreenState extends State<PedidosScreen> {
 
 class _TarjetaPedidoEnCurso extends StatelessWidget {
   final Pedido pedido;
-  final VoidCallback onAvanzar;
+  final VoidCallback onVerDetalle;
 
   const _TarjetaPedidoEnCurso({
     required this.pedido,
-    required this.onAvanzar,
+    required this.onVerDetalle,
   });
 
   static const Color verdeBosque = Color(0xFF145A3E);
@@ -297,9 +372,9 @@ class _TarjetaPedidoEnCurso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primerItem = pedido.items.first;
-    final pasos = ['Confirmado', 'Preparando', 'En camino', 'Entregado'];
-    final extraItems =
-        pedido.items.length > 1 ? ' (+${pedido.items.length - 1} más)' : '';
+    final totalPiezas =
+        pedido.items.fold<int>(0, (sum, item) => sum + item.cantidad);
+    final pasos = ['Confirmado', 'Preparando', 'Listo', 'Entregado'];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -344,13 +419,17 @@ class _TarjetaPedidoEnCurso extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 56,
-                  height: 56,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
                   color: primerItem.platillo.colorFondo,
-                  child: _miniaturaPedido(primerItem.platillo),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  primerItem.platillo.icono,
+                  color: primerItem.platillo.colorIcono,
+                  size: 30,
                 ),
               ),
               const SizedBox(width: 14),
@@ -359,7 +438,9 @@ class _TarjetaPedidoEnCurso extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${primerItem.platillo.nombre} · ${primerItem.cantidad}$extraItems',
+                      pedido.items.length > 1
+                          ? '${primerItem.platillo.nombre} y ${pedido.items.length - 1} más · $totalPiezas'
+                          : '${primerItem.platillo.nombre} · ${primerItem.cantidad}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -427,8 +508,7 @@ class _TarjetaPedidoEnCurso extends StatelessWidget {
                       pasos[index],
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight:
-                            activo ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
                         color: activo
                             ? const Color(0xFF151917)
                             : const Color(0xFF8C938F),
@@ -451,9 +531,9 @@ class _TarjetaPedidoEnCurso extends StatelessWidget {
               ),
               const Spacer(),
               InkWell(
-                onTap: onAvanzar,
+                onTap: onVerDetalle,
                 child: const Text(
-                  'Avanzar estado ->',
+                  'Ver detalle ->',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -485,8 +565,6 @@ class _TarjetaPedidoAnterior extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primerItem = pedido.items.first;
-    final extraItems =
-        pedido.items.length > 1 ? ' (+${pedido.items.length - 1} más)' : '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -521,13 +599,17 @@ class _TarjetaPedidoAnterior extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 56,
-                  height: 56,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
                   color: primerItem.platillo.colorFondo,
-                  child: _miniaturaPedido(primerItem.platillo),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  primerItem.platillo.icono,
+                  color: primerItem.platillo.colorIcono,
+                  size: 30,
                 ),
               ),
               const SizedBox(width: 14),
@@ -536,7 +618,7 @@ class _TarjetaPedidoAnterior extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${primerItem.platillo.nombre} · ${primerItem.cantidad}$extraItems',
+                      '${primerItem.platillo.nombre} · ${primerItem.cantidad}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
