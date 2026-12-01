@@ -44,7 +44,7 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
             children: [
               // Cabecera ilustrada con botones atrás y favorito
               Container(
-                height: 270,
+                height: 250,
                 width: double.infinity,
                 color: platillo.colorFondo,
                 child: SafeArea(
@@ -52,8 +52,8 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
                     children: [
                       Center(
                         child: Container(
-                          width: 170,
-                          height: 170,
+                          width: 155,
+                          height: 155,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.35),
                             shape: BoxShape.circle,
@@ -61,7 +61,7 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
                           alignment: Alignment.center,
                           child: Icon(
                             platillo.icono,
-                            size: 86,
+                            size: 80,
                             color: platillo.colorIcono,
                           ),
                         ),
@@ -127,7 +127,7 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
                       Row(
                         children: [
                           Text(
-                            '${platillo.restaurante.toUpperCase()} ·${platillo.etiquetaFrescura}',
+                            '${platillo.restaurante.toUpperCase()} · ${platillo.etiquetaFrescura}',
                             style: const TextStyle(
                               color: verdeBosque,
                               fontSize: 12,
@@ -169,7 +169,7 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
                           color: Color(0xFF6B726E),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Text(
                         platillo.ingredientes,
                         style: const TextStyle(
@@ -178,211 +178,223 @@ class _DetallePlatilloScreenState extends State<DetallePlatilloScreen> {
                           color: Color(0xFF4F5653),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: const [
-                          Text(
-                            'Personaliza tu pedido',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF151917),
-                            ),
-                          ),
-                          Spacer(),
-                          Text(
-                            'Opcional',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: verdeBosque,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      ..._opcionesLocales.map((opcion) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: InkWell(
-                            onTap: () {
-                              setState(() {
-                                opcion.seleccionado = !opcion.seleccionado;
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 15,
+                      if (_opcionesLocales.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        Row(
+                          children: const [
+                            Text(
+                              'Personaliza tu pedido',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF151917),
                               ),
-                              decoration: BoxDecoration(
-                                color: opcion.seleccionado
-                                    ? const Color(0xFFF1F7F4)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: opcion.seleccionado
-                                      ? verdeBosque
-                                      : const Color(0xFFE3E7E4),
+                            ),
+                            Spacer(),
+                            Text(
+                              'Opcional',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: verdeBosque,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ..._opcionesLocales.map((opcion) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: InkWell(
+                              onTap: () {
+                                setState(() {
+                                  opcion.seleccionado = !opcion.seleccionado;
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 15,
                                 ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      opcion.precioExtra > 0
-                                          ? '${opcion.nombre} (+\$${opcion.precioExtra.toInt()})'
-                                          : opcion.nombre,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF151917),
-                                      ),
-                                    ),
-                                  ),
-                                  Icon(
-                                    opcion.seleccionado
-                                        ? Icons.check_circle_rounded
-                                        : Icons.add_rounded,
+                                decoration: BoxDecoration(
+                                  color: opcion.seleccionado
+                                      ? const Color(0xFFF1F7F4)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
                                     color: opcion.seleccionado
                                         ? verdeBosque
-                                        : const Color(0xFF4F5653),
-                                    size: 20,
+                                        : const Color(0xFFE3E7E4),
                                   ),
-                                ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        opcion.precioExtra > 0
+                                            ? '${opcion.nombre} (+\$${opcion.precioExtra.toInt()})'
+                                            : opcion.nombre,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF151917),
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      opcion.seleccionado
+                                          ? Icons.check_circle_rounded
+                                          : Icons.add_rounded,
+                                      color: opcion.seleccionado
+                                          ? verdeBosque
+                                          : const Color(0xFF4F5653),
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ),
-              // Barra inferior con selector de cantidad + botón Agregar
-              SafeArea(
-                top: false,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(
-                      top: BorderSide(color: Color(0xFFF0F2F0)),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      // Contador - [cantidad] +
+                          );
+                        }),
+                      ],
+                      const SizedBox(height: 22),
+                      // Selector destacado de cantidad
                       Container(
-                        height: 56,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF5F7F6),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: const Color(0xFFE3E7E4)),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Cantidad',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF151917),
+                                  ),
+                                ),
+                                Text(
+                                  '\$${_precioUnitario.toInt()} c/u',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF6B726E),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            IconButton.filled(
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF151917),
+                                disabledBackgroundColor:
+                                    const Color(0xFFEAECEB),
+                              ),
                               onPressed: _cantidad > 1
                                   ? () => setState(() => _cantidad--)
                                   : null,
-                              icon: Icon(
-                                Icons.remove_rounded,
-                                size: 20,
-                                color: _cantidad > 1
-                                    ? const Color(0xFF151917)
-                                    : const Color(0xFFB5BDB9),
-                              ),
+                              icon: const Icon(Icons.remove_rounded, size: 20),
                             ),
                             Padding(
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
+                                  const EdgeInsets.symmetric(horizontal: 16),
                               child: Text(
                                 '$_cantidad',
                                 style: const TextStyle(
-                                  fontSize: 17,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w900,
                                   color: Color(0xFF151917),
                                 ),
                               ),
                             ),
-                            IconButton(
-                              onPressed: () => setState(() => _cantidad++),
-                              icon: const Icon(
-                                Icons.add_rounded,
-                                size: 20,
-                                color: verdeBosque,
+                            IconButton.filled(
+                              style: IconButton.styleFrom(
+                                backgroundColor: verdeBosque,
+                                foregroundColor: Colors.white,
                               ),
+                              onPressed: () => setState(() => _cantidad++),
+                              icon: const Icon(Icons.add_rounded, size: 20),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // Botón Agregar al pedido con total calculado
-                      Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: verdeBosque,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            onPressed: () {
-                              final extras = _opcionesLocales
-                                  .where((o) => o.seleccionado)
-                                  .map((o) => o.nombre)
-                                  .toList();
-                              PointZeroState.instance.agregarAlCarrito(
-                                platillo,
-                                cantidad: _cantidad,
-                                extras: extras,
-                                precioUnitarioFinal: _precioUnitario,
-                              );
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '$_cantidad x${platillo.nombre} agregado a tu pedido',
-                                    ),
-                                    backgroundColor: verdeBosque,
-                                  ),
-                                );
-                            },
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text(
-                                    'Agregar',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    '\$${_precioTotal.toInt()}',
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                    ],
+                  ),
+                ),
+              ),
+              // Botón inferior Agregar al pedido
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: verdeBosque,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                    ],
+                      onPressed: () {
+                        final extras = _opcionesLocales
+                            .where((o) => o.seleccionado)
+                            .map((o) => o.nombre)
+                            .toList();
+                        PointZeroState.instance.agregarAlCarrito(
+                          platillo,
+                          cantidad: _cantidad,
+                          extras: extras,
+                          precioUnitarioFinal: _precioUnitario,
+                        );
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '$_cantidad x ${platillo.nombre} agregado a tu pedido',
+                              ),
+                              backgroundColor: verdeBosque,
+                            ),
+                          );
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _cantidad == 1
+                                ? 'Agregar al pedido'
+                                : 'Agregar $_cantidad al pedido',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Text(
+                            '\$${_precioTotal.toInt()}',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

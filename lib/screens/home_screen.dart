@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/platillo.dart';
 import '../models/point_zero_state.dart';
@@ -20,47 +19,12 @@ class _HomeScreenState extends State<HomeScreen> {
   String _categoriaSeleccionada = 'Todo';
   String _busqueda = '';
 
+  final List<String> _categorias = ['Todo', 'Desayunos', 'Comidas', 'Bebidas'];
+
   @override
   void dispose() {
     _busquedaController.dispose();
     super.dispose();
-  }
-
-  Widget _construirImagenCard(Platillo platillo) {
-    final img = platillo.imagen?.trim();
-    if (img != null && img.isNotEmpty) {
-      if (img.startsWith('http://') || img.startsWith('https://')) {
-        return Image.network(
-          img,
-          width: double.infinity,
-          height: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Center(
-            child: Icon(platillo.icono, size: 48, color: platillo.colorIcono),
-          ),
-        );
-      }
-      try {
-        final base64Puro = img.contains(',') ? img.split(',').last : img;
-        final bytes = base64Decode(base64Puro);
-        return Image.memory(
-          bytes,
-          width: double.infinity,
-          height: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Center(
-            child: Icon(platillo.icono, size: 48, color: platillo.colorIcono),
-          ),
-        );
-      } catch (_) {
-        return Center(
-          child: Icon(platillo.icono, size: 48, color: platillo.colorIcono),
-        );
-      }
-    }
-    return Center(
-      child: Icon(platillo.icono, size: 48, color: platillo.colorIcono),
-    );
   }
 
   @override
@@ -69,16 +33,6 @@ class _HomeScreenState extends State<HomeScreen> {
       listenable: PointZeroState.instance,
       builder: (context, _) {
         final state = PointZeroState.instance;
-
-        final categoriasDinamicas = <String>{
-          'Todo',
-          ...state.platillos.map((p) => p.categoria),
-        }.toList();
-
-        if (!categoriasDinamicas.contains(_categoriaSeleccionada)) {
-          _categoriaSeleccionada = 'Todo';
-        }
-
         final filtrados = state.platillos.where((p) {
           final coincideCategoria = _categoriaSeleccionada == 'Todo' ||
               p.categoria == _categoriaSeleccionada;
@@ -166,7 +120,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  // Saludo dinámico con el nombre del usuario
                   Text(
                     'Hola, ${state.usuarioActual.primerNombre} 👋',
                     style: const TextStyle(
@@ -219,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                      children: categoriasDinamicas.map((cat) {
+                      children: _categorias.map((cat) {
                         final activo = _categoriaSeleccionada == cat;
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
@@ -383,10 +336,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.80,
+                        childAspectRatio: 0.72,
                       ),
                       itemBuilder: (context, index) {
                         final Platillo platillo = filtrados[index];
+                        final cantidadEnCarrito = state.carrito
+                            .where((i) => i.platillo.id == platillo.id)
+                            .fold<int>(0, (sum, i) => sum + i.cantidad);
+
                         return InkWell(
                           onTap: () {
                             Navigator.push(
@@ -410,34 +367,142 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Container(
-                                      width: double.infinity,
+                                  child: Container(
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
                                       color: platillo.colorFondo,
-                                      child: _construirImagenCard(platillo),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Icon(
+                                      platillo.icono,
+                                      size: 46,
+                                      color: platillo.colorIcono,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 8),
                                 Text(
                                   platillo.nombre,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     color: Color(0xFF151917),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '\$${platillo.precio.toInt()}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
-                                    color: verdeBosque,
-                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '\$${platillo.precio.toInt()}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15,
+                                        color: verdeBosque,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    if (cantidadEnCarrito == 0)
+                                      InkWell(
+                                        onTap: () {
+                                          state.agregarAlCarrito(
+                                            platillo,
+                                            cantidad: 1,
+                                          );
+                                        },
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: verdeBosque,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: const Text(
+                                            '+ Agregar',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F7F4),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: verdeBosque,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            InkWell(
+                                              onTap: () {
+                                                final idx = state.carrito
+                                                    .lastIndexWhere(
+                                                  (i) =>
+                                                      i.platillo.id ==
+                                                      platillo.id,
+                                                );
+                                                if (idx != -1) {
+                                                  state.cambiarCantidadCarrito(
+                                                    idx,
+                                                    -1,
+                                                  );
+                                                }
+                                              },
+                                              child: const Padding(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.remove_rounded,
+                                                  size: 15,
+                                                  color: verdeBosque,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '$cantidadEnCarrito',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w900,
+                                                color: verdeBosque,
+                                              ),
+                                            ),
+                                            InkWell(
+                                              onTap: () {
+                                                state.agregarAlCarrito(
+                                                  platillo,
+                                                  cantidad: 1,
+                                                );
+                                              },
+                                              child: const Padding(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.add_rounded,
+                                                  size: 15,
+                                                  color: verdeBosque,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
